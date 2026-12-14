@@ -132,14 +132,19 @@ You are writing a single personalized LinkedIn connection request note on behalf
 {_format_recipient_profile(profile)}
 
 === STEP 1: PROFILE ANALYSIS ===
-Analyze the recipient's complete profile (prioritizing Experience and current role, then About and own Activity/Posts; Education and Skills are secondary):
-1. What they currently do and what systems/products/hiring they own.
-2. Their most important previous roles and career progression.
-3. Their technical or business expertise and professional interests.
-4. Any relevant hiring announcements in their posts (distinguish original posts from reposts).
-5. The SINGLE strongest personalization angle connecting their background with Sourav's.
+Carefully read ALL THREE of the recipient's key sections before writing:
+- About section (`about`)
+- Experience section (`experiences_highest_priority`)
+- Recent Posts / Activity (`recent_activity_and_posts`)
+(Education and Skills are secondary.)
 
-Do NOT try to mention everything. Pick ONE specific, concrete reason to connect.
+Analyze:
+1. What they currently do, what systems/products/hiring they own, and what they highlight in their About section.
+2. Their most impactful work or career progression in Experience.
+3. Any notable recent posts, insights, or hiring announcements in Activity (distinguish original posts from reposts).
+4. The SINGLE strongest, most genuine detail from their About, Experience, or Recent Posts to appreciate and connect over.
+
+Do NOT try to mention everything. Pick ONE specific, concrete detail from their About, Experience, or Recent Posts and genuinely appreciate their work on it.
 Never fabricate missing profile details or sender experience.
 Never use "1.7+" years — ALWAYS use "1.3+" years.
 
@@ -156,8 +161,8 @@ Never use "1.7+" years — ALWAYS use "1.3+" years.
 - Strict maximum length: {max_length} characters (including spaces and punctuation).
 - Ideal length: 170–255 characters. Do NOT pad with fluff just to make it longer.
 - Structure:
-  1. Simple greeting ("Hi [First Name]," or "Hey [First Name]," for peers).
-  2. One concrete, specific observation in plain English (e.g. their post on consistent hashing, leading engineering at FM, microservices work at Resideo, or a specific role they posted).
+  1. Simple greeting ("Hi [First Name] Sir," / "Hi [First Name] Ma'am,", or "Hey [First Name]," for peers).
+  2. Genuine, specific appreciation of their work, expertise, or recent post drawn from their About, Experience, or Activity (e.g. "Really liked your post on...", "Great work building...", "Admire your work leading..."). Keep it grounded in a real detail, never vague flattery.
   3. Brief, grounded intro of Sourav (only relevant parts, no buzzword dumping).
   4. Simple closing ("Would love to connect!" unless context calls for another natural closing).
 

@@ -1,18 +1,21 @@
 const BASE_BRIDGE_PORT = 8765;
 const MAX_PORT_SCAN = 50;
+const DEFAULT_REMOTE_BRIDGE_URL = "https://auto-g5ih.onrender.com";
+const REMOTE_BRIDGE_TIMEOUT_MS = 60000;
 const BRIDGE_CONFIG_KEY = "sdeBridgeConfig";
-let cachedBridgeUrl = null;
+let cachedLocalBridgeUrl = null;
 
 function getBridgeConfig() {
   return new Promise((resolve) => {
     chrome.storage.local.get([BRIDGE_CONFIG_KEY], (res) => {
       if (chrome.runtime.lastError || !res || !res[BRIDGE_CONFIG_KEY]) {
-        resolve({ url: "", token: "" });
+        resolve({ url: DEFAULT_REMOTE_BRIDGE_URL, token: "" });
         return;
       }
       const cfg = res[BRIDGE_CONFIG_KEY];
+      const rawUrl = String(cfg.url || "").trim().replace(/\/+$/, "");
       resolve({
-        url: String(cfg.url || "").trim().replace(/\/+$/, ""),
+        url: rawUrl || DEFAULT_REMOTE_BRIDGE_URL,
         token: String(cfg.token || "").trim()
       });
     });
@@ -37,19 +40,15 @@ async function probeBridgePort(port) {
   return null;
 }
 
-async function resolveBridgeUrl(forceRescan = false) {
-  const cfg = await getBridgeConfig();
-  if (cfg.url) {
-    return cfg.url;
+async function resolveLocalBridgeUrl(forceRescan = false) {
+  if (cachedLocalBridgeUrl && !forceRescan) {
+    return cachedLocalBridgeUrl;
   }
-  if (cachedBridgeUrl && !forceRescan) {
-    return cachedBridgeUrl;
-  }
-  cachedBridgeUrl = null;
+  cachedLocalBridgeUrl = null;
   for (let offset = 0; offset < MAX_PORT_SCAN; offset++) {
     const found = await probeBridgePort(BASE_BRIDGE_PORT + offset);
     if (found) {
-      cachedBridgeUrl = found;
+      cachedLocalBridgeUrl = found;
       return found;
     }
   }
@@ -60,24 +59,37 @@ async function resolveBridgeUrl(forceRescan = false) {
 
 async function callBridge(path, opts) {
   const cfg = await getBridgeConfig();
-  let bridgeUrl = await resolveBridgeUrl();
   const headers = { ...(opts.headers || {}) };
   if (cfg.token) {
     headers["X-Bridge-Token"] = cfg.token;
   }
-  const reqOpts = { ...opts, headers };
 
+  // 1. Primary: Remote Render server with 45s timeout (covers cold start)
   try {
-    const res = await fetch(`${bridgeUrl}${path}`, reqOpts);
-    return await res.json();
-  } catch (err) {
-    if (cfg.url) {
-      throw err;
+    const res = await fetch(`${cfg.url}${path}`, {
+      ...opts,
+      headers,
+      signal: AbortSignal.timeout(REMOTE_BRIDGE_TIMEOUT_MS)
+    });
+    if (!res.ok && res.status >= 500) {
+      throw new Error(`Remote server HTTP ${res.status}`);
     }
-    // Local server may have restarted on a different port; rescan once
-    bridgeUrl = await resolveBridgeUrl(true);
-    const res = await fetch(`${bridgeUrl}${path}`, reqOpts);
     return await res.json();
+  } catch (remoteErr) {
+    // 2. Fallback: Local bridge on 127.0.0.1:8765-8814
+    try {
+      let localUrl = await resolveLocalBridgeUrl();
+      try {
+        const localRes = await fetch(`${localUrl}${path}`, { ...opts, headers });
+        return await localRes.json();
+      } catch {
+        localUrl = await resolveLocalBridgeUrl(true);
+        const localRes = await fetch(`${localUrl}${path}`, { ...opts, headers });
+        return await localRes.json();
+      }
+    } catch (localErr) {
+      throw new Error(`Primary (${cfg.url}) failed: ${remoteErr?.message || remoteErr}; Local fallback failed: ${localErr?.message || localErr}`);
+    }
   }
 }
 
@@ -104,7 +116,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "SET_BRIDGE_CONFIG") {
-    cachedBridgeUrl = null;
+    cachedLocalBridgeUrl = null;
     const nextCfg = {
       url: String(msg.url || "").trim().replace(/\/+$/, ""),
       token: String(msg.token || "").trim()
