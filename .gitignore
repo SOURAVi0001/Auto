@@ -1,0 +1,33 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Browser & Automation Profiles
+.chrome_profile/
+playwright-report/
+test-results/
+
+# Local Runtime Data & Logs
+data/
+*.log
+
+# OS & Editor / Agent Files
+.DS_Store
+.antigravity/
+.vscode/
+.idea/
+*.swp
+*.swo

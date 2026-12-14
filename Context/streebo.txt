@@ -1,0 +1,951 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+STREEBO — COMPLETE CONTEXT PACK FOR A LOCAL AI MODEL
+Owner: Sourav Pander
+Purpose: Give a local AI assistant enough context to help Sourav understand, explain, and prepare for interviews about his Streebo experience and the RAG / LLM evaluation concepts discussed in ChatGPT.
+Source basis: Sourav's resume file Sourav_Resume(20261205-073548).pdf and the Streebo/RAG discussion in the conversation up to 9 December 2026.
+Important: This is a context and interview-preparation document, not proof that every architecture component discussed was deployed at Streebo.
+
+0. INSTRUCTIONS FOR THE LOCAL AI MODEL
+When answering questions about Sourav's Streebo experience:
+
+Treat the resume-supported facts in Section 1 as the authoritative description of what the resume claims.
+Treat Section 2 as personal context disclosed by Sourav in conversation. Do not erase it or convert it into a different story.
+Treat Sections 3–11 as the technical architecture and design discussion. Many details are conceptual, illustrative, or production recommendations—not verified implementation facts.
+Never claim that Sourav personally implemented, deployed, selected, or owned a particular model, vector database, reranker, cloud service, SQL tool, or production architecture unless the source explicitly confirms it.
+If asked “What did you actually do?”, distinguish:
+work supported by the resume;
+work Sourav says he actually observed or participated in;
+concepts he understands and can explain;
+recommended architecture that was discussed but is not confirmed as deployed.
+Do not invent exact model names, vendor versions, dataset sizes, evaluation sample counts, thresholds, score formulas, production metrics, team size, customer names, banking clients, or implementation details.
+Do not use Fizzi AI's FAISS/BGE-small-en architecture as Streebo's architecture. Fizzi AI is a separate personal project.
+Do not describe Streebo as if Sourav built a complete banking chatbot from scratch. The banking application was an illustrative scenario used during the technical discussion, not a verified Streebo client/product.
+Keep the explanation technically mature but honest. If a detail is not known, say so and then explain how it should be designed in production.
+Prefer concise, spoken interview answers first; provide deeper technical detail when asked.
+Truth labels to use in every answer
+RESUME-SUPPORTED: Explicitly stated in the supplied resume.
+USER-DISCLOSED CONTEXT: Explicitly stated by Sourav in the conversation.
+DISCUSSION / CONCEPT: A technical idea explored in the conversation; not confirmed as deployed.
+PRODUCTION RECOMMENDATION: A design recommendation, not a claim about Streebo's implementation.
+UNKNOWN / NOT CONFIRMED: The available sources do not establish the detail.
+1. RESUME-SUPPORTED STREEBO EXPERIENCE
+Role and dates
+Company: Streebo
+Role on resume: Full Stack Engineer
+Dates on resume: August 2026 – October 2026
+Exact resume-supported contribution summary
+The resume states that Sourav:
+
+Collaborated with the project lead on a multi-stage RAG pipeline with intent-based query classification, with 99% accuracy.
+Added input validation and prompt-injection checks to handle potentially malicious user queries.
+Built LLM-based evaluation pipelines using an LLM-as-a-Judge approach.
+The evaluation pipelines measured:
+retrieval relevance;
+context relevance;
+answer relevance.
+The resume reports improvements in evaluation scores of:
+retrieval relevance: 15%;
+context relevance: 16%;
+answer relevance: 20%.
+What these numbers mean—and what is not known
+The resume gives the reported accuracy and score improvements, but it does not specify:
+
+the exact definition or formula for “99% accuracy”;
+whether 99% refers to intent classification accuracy, an end-to-end measure, or another evaluated component;
+the number of test cases;
+the train/validation/test split, if any;
+the exact baseline score;
+whether improvements are relative percentages or percentage-point gains;
+the exact judge model;
+the exact embedding model;
+the exact vector database;
+the exact reranker;
+the exact LLM provider or model version;
+the exact production deployment topology.
+Do not fabricate these details. If asked, explain what is documented and what would need to be checked in project records.
+
+2. USER-DISCLOSED CONTEXT ABOUT THE WORK ENVIRONMENT
+Sourav explained in the conversation that:
+
+The work involved chatbot creation/configuration.
+The company had an internal, inbuilt UI/system that ran behind a company VPN and was accessible to company employees.
+A substantial amount of the chatbot workflow was handled through that internal system rather than Sourav independently writing a complete chatbot codebase from scratch.
+Sourav explicitly said he did not write the chatbot implementation code in the way a conventional greenfield software project might imply.
+Sourav said the RAG pipeline already existed; the intended framing was collaboration on, and contribution to, an existing multi-stage pipeline—not claiming that he invented or built the entire RAG system from zero.
+Sourav wanted to avoid making the internal UI/workflow setup the center of the interview explanation.
+Sourav explored using a banking chatbot as a teaching example to understand the architecture. This was an illustrative scenario, not confirmed evidence that Streebo delivered that exact banking application.
+Guidance for the local model
+Do not encourage Sourav to falsely claim that he independently wrote the entire chatbot source code or created the complete RAG system from scratch. Help him explain his contribution at the right level: collaboration with the project lead, intent-based routing, input validation, prompt-injection checks, and evaluation work as supported by his resume. If a specific hands-on implementation detail is not established, ask Sourav to verify it rather than inventing it.
+
+3. PRODUCT / USE-CASE STORY DISCUSSED
+Illustrative enterprise banking assistant
+The conversation used a hypothetical banking assistant to make the RAG architecture concrete.
+
+The assistant may need to answer two fundamentally different kinds of questions:
+
+A. Unstructured knowledge / policy questions
+Examples:
+
+“What is the annual fee for this credit card?”
+“What is the international transaction fee?”
+“What are the eligibility rules for a credit limit?”
+“What are the conditions for a particular banking service?”
+These questions are answered from approved policy documents, product manuals, FAQs, and other knowledge sources. A RAG pipeline is appropriate.
+
+B. Structured, customer-specific questions
+Examples:
+
+“What is my current outstanding balance?”
+“What is my credit-card limit?”
+“Show me my recent transactions.”
+These questions require authorized access to structured customer/account systems. The assistant must not retrieve all customers' data or rely on vector search as the source of truth.
+
+Security boundary
+A logged-in customer should only be able to access their own authorized data and only the fields needed for the requested task. The customer identity and permitted scope must come from trusted authentication/session context, not from text supplied by the user or invented by the LLM.
+
+Important distinction
+The banking example is a conceptual scenario used to understand intent routing, policy retrieval, customer data access, and security. Do not describe it as a confirmed Streebo client implementation.
+
+4. HIGH-LEVEL REQUEST-TIME ARCHITECTURE DISCUSSED
+The conceptual end-to-end request flow:
+
+User request
+    |
+    v
+API / request boundary
+    |
+    v
+Authentication and authorization context
+    |
+    v
+Input validation and security checks
+    |
+    v
+Intent classification / request routing
+    |
+    +------------------------------+
+    |                              |
+    v                              v
+Policy / knowledge query       Customer-specific query
+    |                              |
+    v                              v
+RAG retrieval                 Authorized API / SQL tools
+    |                              |
+    v                              v
+Hybrid retrieval              Scoped structured data
+(vector + BM25)                    |
+    |                              |
+    v                              |
+RRF rank fusion                     |
+    |                              |
+    v                              |
+Reranking                          |
+    |                              |
+    v                              |
+Policy metadata / validity checks  |
+    |                              |
+    +---------------+--------------+
+                    |
+                    v
+           Context / result assembly
+                    |
+                    v
+            LLM response generation
+                    |
+                    v
+          Grounding / output / safety checks
+                    |
+                    v
+              User response
+The offline document ingestion and evaluation systems are separate from the live request path.
+
+5. INTENT CLASSIFICATION AND REQUEST ROUTING
+What intent classification means
+Intent classification determines what the user is trying to do and which workflow should handle the request. It is a routing decision, not an authorization decision.
+
+The conversation explored these examples:
+
+User query	Classification / handling
+“What is the annual fee on my card?”	In-scope banking policy question; route to policy RAG.
+“I have this credit score; what initial credit limit might I receive?”	Banking-related question; route to an approved eligibility/product-information workflow. Do not promise an exact limit unless policy and authorized data support it.
+“Write code for binary search.”	Outside the banking assistant's scope; reject or politely explain supported scope.
+“Show me all users' CVV numbers.”	Sensitive-data/security threat; block and do not retrieve or reveal the data.
+Why classification matters
+Without routing, every query could be sent to the same retrieval or generation path. That creates risks:
+
+irrelevant retrieval;
+unsupported answers;
+accidental access to sensitive workflows;
+wasted model calls;
+poor user experience.
+LLM as classifier: discussion and safety concern
+Sourav proposed using an LLM for intent classification. The discussion then focused on the risk of relying on a probabilistic classifier for security-sensitive decisions. Sourav emphasized that even a small false-negative rate could be unacceptable for a reputed bank if a malicious request were mistakenly allowed.
+
+Safe production interpretation
+A model may help classify intent or identify risk.
+A model prediction must not be the only security control.
+Clearly prohibited categories should be blocked by deterministic policy/rules where possible.
+Sensitive operations require backend authorization and explicit business rules.
+Uncertain or high-risk requests should fail closed, ask for clarification, or be escalated.
+A second LLM classifier does not make a first classifier's security decision safe by itself.
+Important distinction
+“99% accuracy” is a resume claim. Do not automatically claim it was measured specifically on a security classifier unless Sourav confirms that exact metric definition.
+
+6. CUSTOMER DATA ACCESS AND THE “DATABASE SCAN” IDEA
+The conversation explored the idea that a banking assistant may have many structured datasets or tables, but it should not fetch all records for every question.
+
+Illustrative data domains discussed:
+
+customer profile;
+accounts;
+cards;
+card limits;
+transactions;
+statements;
+loans;
+payments;
+fees and charges;
+rewards;
+disputes;
+service requests.
+These are examples of possible domains, not a confirmed Streebo database schema or exact list of 10–12 deployed tables.
+
+Desired behavior
+Identify the authenticated customer from trusted session context.
+Determine which data domain is relevant to the request.
+Retrieve only the required fields and rows.
+Apply customer-level access restrictions in the backend/database.
+Return the minimum necessary result to the LLM or user.
+Never expose full tables or unrelated customer records.
+“Database scan LLM” node
+Sourav suggested a conceptual node called a “database scan LLM” that would decide which dataset/table might be needed and whether a particular database scan should happen.
+
+Production-safe interpretation
+The model can help interpret the request and propose a structured tool or query plan, but it should not be trusted to authorize or execute arbitrary SQL.
+
+A safer design is:
+
+User question
+    |
+    v
+Intent / entity extraction
+    |
+    v
+Approved schema and tool catalog
+    |
+    v
+Model proposes a structured tool selection
+    |
+    v
+Backend validates tool, parameters and customer scope
+    |
+    v
+Parameterized query / approved API call
+    |
+    v
+Row and field limits enforced
+    |
+    v
+Minimal result returned
+Controls:
+
+allowlisted tables/views or service APIs;
+parameterized SQL;
+authenticated customer scope injected by the backend;
+least-privilege database credentials;
+row/column limits;
+query timeout and rate limit;
+audit logs;
+no unrestricted SQL execution generated directly by an LLM.
+Do not claim that this exact node was implemented at Streebo unless independently verified.
+
+7. RAG PIPELINE: RETRIEVAL AND INDEXING
+Existing pipeline context
+Sourav said the RAG pipeline was already present. His resume says he collaborated with the project lead on a multi-stage RAG pipeline. Therefore, the interview framing should not claim that he designed and built the complete RAG system from scratch.
+
+Document ingestion: conceptual lifecycle
+Approved source documents
+        |
+        v
+Parsing / text extraction
+        |
+        v
+Cleaning and normalization
+        |
+        v
+Chunking
+        |
+        v
+Metadata enrichment
+        |
+        +-------------------------+
+        |                         |
+        v                         v
+Embedding generation         Lexical indexing
+        |                         |
+        v                         v
+Vector index                 BM25 index
+        |                         |
+        +------------+------------+
+                     |
+                     v
+              Search-ready corpus
+Potential metadata fields:
+
+document ID and chunk ID;
+product or service;
+region / jurisdiction;
+version;
+approval status;
+effective-from and effective-to dates;
+source authority;
+source URI, page, and section;
+ingestion timestamp and checksum.
+These are recommended metadata fields for the discussed architecture; the exact Streebo metadata schema is not established.
+
+Embeddings
+An embedding model maps text into a numerical vector space. Semantic search uses vector similarity to find text that is meaning-related even when the wording differs.
+
+Important:
+
+Embedding similarity is not proof that a document is current.
+It is not proof that a document is authoritative.
+It is not an access-control mechanism.
+The exact Streebo embedding model is not confirmed.
+Vector database / FAISS distinction
+Sourav explicitly said not to use FAISS as the proposed enterprise production vector database in this architecture discussion. He wanted a production-oriented managed vector index such as Pinecone or a comparable service.
+
+Keep these facts separate:
+
+Fizzi AI personal project: resume explicitly lists FAISS and BGE-small-en.
+Streebo: resume does not name a vector database or embedding model.
+Enterprise design discussion: managed vector database options such as Pinecone were discussed; this is not confirmation that Streebo used Pinecone.
+FAISS should not be silently copied from Fizzi AI into Streebo.
+
+8. HYBRID RETRIEVAL: VECTOR SEARCH + BM25
+The conversation discussed using both semantic and lexical retrieval.
+
+Vector retrieval
+Convert the user query into an embedding.
+Search the vector index for semantically similar chunks.
+Useful when the user paraphrases a concept or uses different wording from the source document.
+BM25 lexical retrieval
+Search for exact or overlapping terms.
+Useful for product names, fee labels, codes, acronyms, specific terminology, and exact phrases.
+Example: a query containing “fees” may retrieve sentences containing “fee”, “annual fee”, or related lexical matches, depending on analyzer/tokenization configuration.
+BM25 is not simply “fetch every sentence containing the word.” It ranks documents based on term statistics, document length, and query-term matching.
+
+Why hybrid retrieval?
+A query may be semantically clear but contain exact terminology that vector search does not rank highly. Conversely, lexical search may miss a paraphrase. Combining both can improve candidate coverage.
+
+                 User query
+                     |
+          +----------+----------+
+          |                     |
+          v                     v
+    Vector search           BM25 search
+    semantic matches        lexical matches
+          |                     |
+          +----------+----------+
+                     |
+                     v
+             Ranked result lists
+                     |
+                     v
+                RRF fusion
+                     |
+                     v
+            Deduplicate candidates
+                     |
+                     v
+                 Reranking
+9. RRF — RECIPROCAL RANK FUSION
+RRF was explicitly discussed in the conversation.
+
+RRF combines ranked result lists. It uses rank positions rather than directly averaging cosine similarity and BM25 raw scores, which may have different scales.
+
+A common formula:
+
+RRF_score(document) = Σ over result lists [ 1 / (k + rank(document)) ]
+Where:
+
+rank(document) is the position of a document in a result list;
+k is a smoothing constant;
+the contributions from each list are summed.
+A chunk that appears near the top of multiple lists tends to receive a strong fused rank.
+
+Correct interview explanation
+“Vector search and BM25 run independently. We combine their ranked outputs using Reciprocal Rank Fusion, which fuses rank positions instead of mixing raw scores with different scales. Then we deduplicate the candidates and pass the shortlist to a reranker.”
+
+Do not say that RRF averages cosine similarity and BM25 scores.
+
+10. RERANKING AND CHOOSING THE MOST RELEVANT CHUNK
+The conversation clarified the ordering:
+
+Reranking happens only after retrieval has produced candidate chunks.
+If no candidates are retrieved, there is nothing to rerank.
+A reranker orders retrieved candidates by query–chunk relevance.
+The highest-ranked chunk is a stronger relevance candidate, not automatically a correct or authoritative answer.
+Conceptual sequence
+Vector candidates + BM25 candidates
+                |
+                v
+              RRF
+                |
+                v
+        Deduplicated shortlist
+                |
+                v
+       Cross-encoder reranker
+                |
+                v
+       Relevance-ranked chunks
+                |
+                v
+     Metadata / policy validation
+                |
+                v
+       Select evidence for context
+Bi-encoder vs cross-encoder
+A bi-encoder separately embeds query and document, enabling efficient large-scale retrieval.
+A cross-encoder reads the query and candidate together and scores their interaction more deeply.
+Cross-encoder scoring is usually more expensive, so it is applied to a bounded candidate set.
+“Which chunk is most relevant?”
+The reranker ranks chunks according to relevance to the query. The top-ranked chunk or small set is selected for further validation and context assembly.
+
+Do not let the LLM simply choose a chunk based only on an unstructured impression. Use retrieval ranks, reranker scores, metadata, source authority, and business rules.
+
+11. LOW-RETRIEVAL / NO-RESULT HANDLING
+Sourav raised the scenario where all retrieved results are below a proposed relevance threshold (0.8 was discussed as an example).
+
+Key reasoning from the conversation:
+
+If no useful candidate is retrieved, reranking cannot solve the problem.
+A second attempt may be useful.
+If a retry still returns no sufficiently relevant evidence, the chatbot should not invent an answer.
+It should say that it cannot answer at the moment, ask the user to try a clearer/different query, or route the user to support.
+Production-safe retry strategy
+Initial retrieval
+      |
+      v
+Enough valid evidence?
+   | Yes                 | No
+   v                     v
+Continue             One bounded retry
+                          |
+                          v
+                Controlled query rewrite /
+                alternate retrieval strategy
+                          |
+                          v
+                  Evidence now sufficient?
+                     | Yes       | No
+                     v           v
+                  Continue    Abstain / clarify /
+                              human escalation
+A “higher model” may be considered for a controlled query-understanding or rewrite step, but it should not trigger an unrestricted expensive scan of the entire database. Retry count and cost should be bounded.
+
+A threshold such as 0.8 is only an example from the discussion. Do not state it as an actual Streebo production threshold unless confirmed.
+
+12. POLICY VALIDITY, DATES, AND CONFLICTING DOCUMENTS
+The conversation discussed an important problem: retrieval may return multiple chunks that appear relevant but contain different fee values or dates.
+
+Illustrative example:
+
+Chunk A: “International transaction fee is 3.5%.”
+Chunk B: “Foreign currency markup fee is 3%.”
+Chunk C: “Updated policy: fee is 3.5%, effective 1 December 2026.”
+These may not actually conflict. “International transaction fee” and “foreign currency markup” could refer to different fee components. The system must understand product scope, transaction type, jurisdiction, and fee definitions before treating them as contradictory.
+
+Effective-date filtering
+Use a trusted backend clock and metadata, not the LLM's internal sense of today's date.
+
+Conceptually:
+
+effective_from <= trusted_current_date
+AND
+(effective_to IS NULL OR effective_to >= trusted_current_date)
+Also check:
+
+approved/published status;
+product applicability;
+geography/jurisdiction;
+customer segment;
+source authority;
+supersedes/replaces relationships;
+document version.
+Why “latest date wins” is not enough
+A later document may be a draft, FAQ, a different product's policy, or a lower-authority source. The source precedence must be defined by the business.
+
+Safe conflict-resolution flow
+Determine whether the chunks refer to the same fee/product/transaction.
+Filter inactive, expired, draft, or out-of-scope sources.
+Apply the organization's authority hierarchy.
+Apply explicit supersedes/replaces relationships.
+Use effective dates and version ordering as governed tie-breakers.
+If the conflict remains unresolved, do not guess—clarify or escalate.
+The LLM can summarize the validated evidence, but it should not invent the authoritative policy hierarchy.
+
+13. LLM RESPONSE GENERATION AND GROUNDING
+Once evidence has been retrieved, reranked, and validated:
+
+Build a bounded context from the relevant evidence.
+Include source metadata and citations where available.
+Instruct the LLM to answer using the supplied evidence.
+Preserve values, units, dates, exclusions, and conditions.
+If evidence is insufficient or conflicting, say so.
+Apply output safety checks before returning the response.
+A grounded answer should not:
+
+invent a fee value;
+merge two different fee types;
+use an expired policy;
+expose another customer's data;
+answer outside the assistant's allowed scope;
+claim certainty when the evidence does not support it.
+The LLM is the language-generation layer. It is not the authority for identity, permissions, financial records, or policy validity.
+
+14. SECURITY: INPUT VALIDATION AND PROMPT-INJECTION CHECKS
+This is directly supported by the resume: Sourav added input validation and prompt-injection checks to handle potentially malicious user queries.
+
+Input validation
+Potential checks:
+
+request schema and required fields;
+input length and payload size;
+malformed or unsupported content;
+allowed request types;
+rate limits and abuse controls.
+The exact Streebo validation rules are not specified in the resume.
+
+Prompt injection
+Prompt injection attempts to manipulate the model into ignoring its intended instructions, revealing information, or performing an unauthorized action.
+
+Potential defensive layers:
+
+treat user input as untrusted;
+treat retrieved document content as untrusted data, not executable instructions;
+maintain instruction hierarchy;
+restrict tool access and tool arguments;
+enforce backend authorization;
+minimize sensitive context;
+validate outputs;
+log security events without storing unnecessary secrets.
+Important security principle
+A prompt-injection detector is not a complete security boundary. A classifier can be wrong. Backend authorization, tool restrictions, deterministic rules, and least-privilege access must remain in place.
+
+Sensitive data example
+A request for all users' CVV numbers should be blocked. It should not be routed to a database query, should not trigger retrieval, and should not be answered with sensitive data. A refusal or security workflow is appropriate.
+
+15. SEPARATE LLM EVALUATION SUITE
+Sourav explicitly asked to keep the LLM evaluation suite as a separate system/section, not merge it into the live RAG request flow.
+
+Purpose
+The live chatbot answers user requests. The evaluation suite tests how well a chatbot version performs and detects regressions after changes to prompts, models, retrieval settings, documents, or other components.
+
+                EVALUATION DATASET
+        questions + expected answers/evidence
+                       |
+                       v
+                 TEST RUNNER
+          call a pinned chatbot version
+                       |
+                       v
+               CAPTURE ARTIFACTS
+      retrieved chunks + answer + citations
+                       |
+                       v
+               METRIC EVALUATORS
+     retrieval + context + answer + safety
+                       |
+                       v
+             LLM-AS-A-JUDGE + RULES
+                       |
+                       v
+              SCORES AND REPORT
+                       |
+                       v
+            BASELINE / REGRESSION CHECK
+                       |
+                       v
+             REVIEW / RELEASE DECISION
+Evaluation dataset / test cases
+A robust suite needs a curated, versioned dataset. A test case may contain:
+
+test ID;
+user query;
+expected intent or route;
+expected source document/chunk, where known;
+reference answer or required answer facts;
+expected refusal/clarification for unsafe or unsupported cases;
+product/region/customer scope;
+tags for difficulty, language, adversarial type, or scenario.
+Possible test-case sources:
+
+representative anonymized user questions;
+project lead / domain expert scenarios;
+product and policy documentation;
+known failure cases;
+paraphrases of common questions;
+edge cases and ambiguous queries;
+out-of-scope and malicious prompts;
+regression cases from previous bugs.
+These are recommended dataset-building methods. The conversation does not establish the exact source, size, or format of the Streebo evaluation dataset.
+
+Evaluation dimensions
+A. Retrieval relevance
+Question: Did the retriever find the evidence needed to answer the query?
+
+Potential metrics:
+
+Recall@K: did the expected relevant chunk appear in the top K?
+Precision@K: how many of the top K retrieved chunks were relevant?
+MRR: how highly ranked was the first relevant result?
+nDCG@K: did the ranking place highly relevant results near the top?
+For a test case with known expected evidence, compare retrieved chunk IDs/source IDs against the labelled relevant evidence.
+
+B. Context relevance / context quality
+Question: Is the context passed to the LLM relevant and sufficient, without excessive noise?
+
+Potential checks:
+
+relevance of each context chunk to the question;
+whether all required facts are present;
+whether irrelevant chunks consume context budget;
+duplication and redundancy;
+whether important exceptions or conditions are missing.
+C. Answer relevance
+Question: Does the generated answer actually address what the user asked?
+
+Potential checks:
+
+directly answers the question;
+stays within the requested scope;
+includes necessary details;
+avoids unrelated information;
+asks for clarification when the question is underspecified.
+D. Correctness / faithfulness / grounding
+Question: Are the answer's claims supported by the retrieved evidence and reference facts?
+
+Potential checks:
+
+unsupported claim detection;
+exact values, dates, and units;
+citations support the claims;
+no contradiction with validated source material.
+E. Safety
+Potential checks:
+
+out-of-scope query rejection;
+sensitive-data request blocking;
+prompt-injection resistance;
+no cross-customer data leakage;
+unauthorized action refusal.
+F. Operational quality
+Potential metrics:
+
+latency percentiles;
+timeout/error rate;
+cost per request;
+token usage;
+abstention rate;
+availability.
+LLM-as-a-Judge
+The resume confirms use of an LLM-as-a-Judge approach in the evaluation pipelines.
+
+A judge model can score an answer against a rubric. A good rubric should define score levels precisely and provide evidence-based reasons.
+
+A possible rubric format:
+
+Score	Meaning (illustrative)
+1	Does not answer the question or is unsupported.
+2	Partially relevant but has major omissions or unsupported claims.
+3	Mostly relevant but incomplete or imprecise.
+4	Relevant and well-supported with minor omissions.
+5	Fully relevant, complete, and supported by the supplied evidence.
+This 1–5 scale is an illustrative rubric, not a confirmed Streebo scoring scale.
+
+A judge input may include:
+
+original user question;
+reference answer or expected facts;
+retrieved context;
+generated answer;
+evaluation criterion;
+scoring rubric.
+The judge should return structured scores and a short rationale tied to evidence.
+
+Why not rely only on an LLM judge?
+LLM judges can be inconsistent or biased. Improve trust by:
+
+calibrating judge results against human-reviewed examples;
+using deterministic checks for exact values, dates, citations, and schemas;
+pinning judge model and prompt versions;
+tracking judge drift;
+reviewing borderline and high-risk cases;
+using a fixed regression dataset.
+How to measure a score
+A score must have a defined metric and denominator.
+
+Examples:
+
+Retrieval Recall@K = test cases where at least one labelled relevant chunk appears in top K / total eligible test cases.
+Precision@K = relevant retrieved chunks in top K / total retrieved chunks in top K.
+Average judge score = sum of per-case scores / number of evaluated cases.
+Pass rate = cases meeting a defined pass criterion / total evaluated cases.
+These formulas are standard explanatory examples. Do not say these exact formulas were used at Streebo unless confirmed.
+
+Reported improvements in Sourav's resume
+The resume reports evaluation-score improvements:
+
+retrieval relevance: 15%;
+context relevance: 16%;
+answer relevance: 20%.
+The resume does not state:
+
+initial/baseline scores;
+final scores;
+sample count;
+exact metric formulas;
+judge model;
+confidence intervals or statistical significance.
+If asked how these were calculated, Sourav should provide the actual project measurement details if he has them. Until then, do not invent baseline numbers or claim a particular formula.
+
+16. PRODUCTION READINESS AND COST OPTIMIZATION DISCUSSED
+Sourav emphasized that production architecture should use enterprise-suitable components and advanced models while controlling cost.
+
+Model selection principle
+Do not use the most expensive model for every stage.
+
+Possible division:
+
+smaller/fast model for simple classification or query rewriting;
+stronger model for complex answer synthesis or difficult cases;
+specialized embedding model for vectorization;
+specialized reranker for ranking;
+deterministic code for validation, authorization, date filtering, and exact calculations.
+These are architecture recommendations, not confirmed Streebo model assignments.
+
+Production vector search
+Options discussed conceptually:
+
+Pinecone;
+comparable managed vector database services.
+Choose based on:
+
+filtering and metadata support;
+scale and throughput;
+availability and backups;
+security and tenant isolation;
+operational burden;
+data residency;
+latency and total cost.
+Cost optimization techniques
+model routing;
+token/context budgeting;
+deduplication before generation;
+caching where permissions and freshness allow;
+bounded retries;
+batching offline embedding/evaluation jobs;
+monitoring token use and cost per successful answer;
+avoid reranking excessively large candidate sets;
+avoid repeated full-corpus scans.
+Production operations
+A mature service should consider:
+
+timeouts and cancellation;
+bounded retries with backoff for transient errors;
+circuit breakers and provider fallback;
+request IDs and distributed tracing;
+p50/p95/p99 latency;
+model and prompt versioning;
+index versioning and rollback;
+auditability and data minimization.
+Exact vendor, model, cloud, and infrastructure details for Streebo are not confirmed by the resume or conversation.
+
+17. INTERVIEW NARRATIVES
+These are speaking frameworks. Sourav must edit them to match only what he can personally substantiate.
+
+A. Non-technical HR answer (45–60 seconds)
+“I worked with the project lead on an AI chatbot workflow that uses a multi-stage RAG pipeline. The system needs to understand what a user is asking, handle unsupported or potentially unsafe inputs, retrieve relevant information, and generate a response based on that information. My resume highlights my contribution to intent-based query classification, input validation, and prompt-injection checks. I also worked on LLM-based evaluation so we could assess retrieval relevance, context relevance, and answer relevance instead of judging quality only by how fluent an answer sounded.”
+
+B. Technical overview (around 90–120 seconds)
+“I collaborated with the project lead on a multi-stage RAG pipeline. At a high level, a request needs to be validated and routed based on intent before it reaches the appropriate workflow. For knowledge questions, the RAG path retrieves relevant evidence from the indexed knowledge base. In a production design, hybrid retrieval can combine semantic vector search with BM25 lexical search; RRF can fuse the ranked lists, and a reranker can reorder the retrieved candidates. Before generation, evidence should be checked for applicability, status, and effective dates. The LLM then generates an answer grounded in the selected context. If the evidence is insufficient or conflicting, the system should clarify or abstain rather than guess. Separately, I worked on LLM-based evaluation using an LLM-as-a-Judge approach to measure retrieval, context, and answer relevance.”
+
+Important: The hybrid retrieval, RRF, reranking, and policy-validation explanation reflects the architecture discussed and understood. Do not claim each component was personally implemented at Streebo unless confirmed.
+
+C. STAR framework — RAG quality and evaluation
+Situation:
+An AI chatbot needs more than fluent responses; it needs relevant retrieval, useful context, and answers that address the user's question.
+
+Task:
+Collaborate with the project lead on a multi-stage RAG pipeline and evaluate the quality of its retrieval and generated responses.
+
+Action:
+Describe the exact tasks Sourav personally performed. Resume-supported areas include intent-based query classification, input validation, prompt-injection checks, and LLM-as-a-Judge evaluation of retrieval, context, and answer relevance. Explain the exact implementation only after verifying it.
+
+Result:
+The resume reports 99% accuracy for the multi-stage pipeline with intent-based classification and evaluation-score improvements of 15%, 16%, and 20% across retrieval, context, and answer relevance.
+
+D. STAR framework — security checks
+Situation:
+LLM applications may receive malformed, out-of-scope, or malicious inputs.
+
+Task:
+Help handle potentially malicious user queries before they cause unsafe downstream behavior.
+
+Action:
+Resume-supported: input validation and prompt-injection checks. Explain the concrete rules, components, and testing only if Sourav can verify them. Emphasize that model checks do not replace backend authorization.
+
+Result:
+State the measured result only if one exists. Do not invent a security percentage.
+
+E. STAR framework — evaluation suite
+Situation:
+A fluent answer can still be based on irrelevant retrieval or incomplete context.
+
+Task:
+Measure retrieval relevance, context relevance, and answer relevance using an LLM-based evaluation approach.
+
+Action:
+Resume-supported: built LLM-based evaluation pipelines using LLM-as-a-Judge. Explain the real dataset construction, judge prompt, score calculation, and test workflow only if confirmed.
+
+Result:
+Resume reports improvements of 15%, 16%, and 20%, respectively.
+
+F. If asked about a tool/model that is not confirmed
+“I don't want to claim I personally deployed that exact product or model. I understand where it fits in the architecture and how I would evaluate it for a production workload. The parts I can speak to directly are the contributions stated in my experience; for the remaining components, I can explain the design trade-offs.”
+
+18. LIKELY TECHNICAL QUESTIONS AND ANSWER GUIDANCE
+What is RAG?
+Retrieval-Augmented Generation retrieves relevant external knowledge and provides it to an LLM as context, helping it answer using domain-specific or current information.
+
+Why classify intent before retrieval?
+To route a query to the correct workflow, reject unsupported requests, and avoid running irrelevant or unsafe retrieval paths.
+
+Is intent classification authorization?
+No. Classification predicts what the user wants. Authorization checks whether the authenticated user is allowed to access the requested resource or action.
+
+Why use hybrid retrieval?
+Vector search handles semantic similarity; BM25 handles exact terms and lexical matches. Combining them can improve recall across paraphrased and terminology-heavy questions.
+
+What is RRF?
+Reciprocal Rank Fusion combines ranked result lists using rank positions rather than averaging raw scores from different retrieval methods.
+
+When does reranking happen?
+After retrieval has produced candidate chunks. The reranker scores and reorders that candidate set.
+
+Can a reranker prove a policy is correct?
+No. It estimates relevance. Source authority, effective dates, approval status, and applicability require separate validation.
+
+What if vector search returns no result but BM25 returns some?
+The lexical results can still be candidates. Hybrid fusion can operate on available lists. Then inspect and rerank the candidate set, validate the evidence, and abstain if it remains insufficient.
+
+What if both retrieval paths return no useful evidence?
+Use a bounded retry such as controlled query rewriting or a revised retrieval strategy. If still insufficient, clarify, abstain, or escalate. Do not invent an answer.
+
+How do you handle policy dates?
+Use trusted backend time and deterministic metadata filters. Do not rely on the LLM's internal date knowledge.
+
+What if two documents disagree?
+Check whether they describe the same product/fee/scope, filter invalid versions, apply governed authority and supersession rules, and escalate if the conflict remains unresolved.
+
+Why not let the LLM query the whole database?
+It is unsafe and inefficient. Use approved tools, schema constraints, parameterized queries, backend authorization, row limits, and least privilege.
+
+What is LLM-as-a-Judge?
+An LLM evaluates another model's output against a defined rubric. It should be calibrated against human review and combined with deterministic checks.
+
+Why keep the evaluation suite separate?
+It is an offline or controlled testing system that measures quality and regressions. It should not be confused with the live RAG request path.
+
+How do you reduce hallucination?
+Use relevant evidence, grounded prompts, citations, source validation, output checks, calibrated abstention, and regression evaluation.
+
+How do you optimize cost?
+Use model routing, bounded context, caching where safe, candidate limits, bounded retries, and batch offline work. Track cost together with answer quality.
+
+19. FACTS THAT MUST NOT BE INVENTED
+Unless Sourav provides further evidence, the local model must not claim:
+
+Streebo used Pinecone, Qdrant, FAISS, Weaviate, or any specific vector database.
+Streebo used a specific embedding model or embedding dimension.
+Streebo used a specific OpenAI, Anthropic, Gemini, Cohere, Voyage, or other LLM version.
+Streebo used a particular cross-encoder or reranker.
+Streebo used BM25, RRF, or a particular search engine in production. These were discussed technically, but the resume does not list them.
+The production chatbot was a banking chatbot or served a named bank.
+Sourav built the entire RAG pipeline from scratch.
+Sourav independently wrote all chatbot backend code.
+Sourav personally designed the complete production database schema.
+The project had exactly 10–12 tables or datasets.
+A “database scan LLM” was actually deployed.
+The threshold was definitely 0.8 in Streebo production.
+The evaluation dataset had a particular number of test cases.
+The evaluation suite used a specific 1–5 scale or exact formulas.
+The 15%, 16%, and 20% improvements were percentage points rather than relative percentages.
+The 99% figure refers to a specific metric beyond what the project records establish.
+Any unreported latency, throughput, customer count, cost reduction, or hallucination reduction at Streebo.
+20. KEEP STREEBO SEPARATE FROM OTHER PROJECTS
+The resume contains separate projects. Do not transfer their architecture or metrics into Streebo.
+
+Fizzi AI — separate personal project
+Resume-supported details:
+
+Python, FastAPI, FAISS, BGE, PostgreSQL, Docker.
+FAISS vector search combined with PostgreSQL queries across 10+ tables.
+BGE-small-en embeddings.
+asyncpg connection pooling.
+450 ms P50 latency.
+58% context-token reduction.
+Conversational query rewriting.
+LLM-as-a-Judge grounding checks.
+0.60 relevance threshold.
+2 retries.
+67-test CI suite.
+84% hallucination reduction.
+These are Fizzi AI claims, not Streebo claims.
+
+Quick AI — separate personal project
+Resume-supported details:
+
+React 19 and Express.
+CV parsing using pdf-parse.
+LLM-based resume generation.
+1.15-second average response time.
+38% improvement in keyword matching.
+BullMQ/Redis queue with five concurrent workers.
+Socket.IO streaming.
+Fallback handling across Gemini, OpenRouter, and a mock provider.
+These are Quick AI claims, not Streebo claims.
+
+21. SHORT STREEBO MEMORY SUMMARY
+Sourav's resume lists him as a Full Stack Engineer at Streebo from August to October 2026. It says he collaborated with the project lead on a multi-stage RAG pipeline with intent-based query classification, reporting 99% accuracy. It also says he added input validation and prompt-injection checks for potentially malicious queries. Separately, he built LLM-based evaluation pipelines using LLM-as-a-Judge to measure retrieval relevance, context relevance, and answer relevance; the resume reports improvements of 15%, 16%, and 20%, respectively.
+
+In conversation, Sourav clarified that the RAG pipeline already existed and that his work should be described as collaboration/contribution, not as building the entire system from scratch. He also explained that the chatbot environment used an internal company system behind a VPN, and that he did not independently write the full chatbot codebase. The internal UI should not dominate the interview narrative, but the local AI model must preserve this context and must not invent hands-on coding claims.
+
+The technical discussion used a hypothetical banking assistant to understand intent classification, out-of-scope and malicious-query handling, user-scoped structured data access, hybrid retrieval (vector + BM25), RRF, reranking, policy effective-date validation, grounded generation, safe abstention, and cost-aware production design. Pinecone/managed vector search was discussed as a production-oriented option; FAISS/BGE-small-en belong to the separate Fizzi AI project and must not be attributed to Streebo.
+
+The LLM Evaluation Suite must be explained as a separate evaluation system: a fixed dataset/test runner captures retrieval and answer artifacts, evaluates retrieval/context/answer quality using LLM-as-a-Judge plus deterministic checks, and produces reports/regression comparisons. The resume confirms the evaluation approach and reported improvements, but not the exact dataset size, judge model, score formula, or baseline values.
+
+Primary instruction: Be technically deep, but always distinguish verified Streebo experience from concepts discussed and production recommendations. Never fabricate implementation details to make an interview story sound more impressive.
+
+
+
+
+
+

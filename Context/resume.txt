@@ -1,0 +1,74 @@
+Here is the complete extracted plain text and all embedded links from your LaTeX resume.
+
+---
+
+### Plain Text Resume
+
+**Sourav Pander**
+India | +91 9050095959 | souravpandr@gmail.com | GitHub | LinkedIn | LeetCode | CodeChef | Codeforces
+
+#### Professional Summary
+
+Full-Stack and AI Systems Engineer with 1.3+ years of experience building web applications, backend services, and RAG-based AI systems. B.Tech in Computer Science Engineering from IIIT Bhopal (2026). Built applications serving 10,000+ users and improved API performance through Redis caching and asynchronous job processing. Developed Quick AI, an AI-powered career platform featuring resume evaluation, content generation, and a RAG-based career assistant. Experienced in Python, Node.js, React, PostgreSQL, Docker, AWS, and LLM systems. LeetCode Knight with a peak rating of 1947, 1,000+ problems solved, and a top-5% global ranking.
+
+#### Education
+
+**Indian Institute of Information Technology, Bhopal** — Aug 2022 – Jun 2026
+B.Tech in Computer Science Engineering
+
+#### Technical Skills
+
+* **Languages:** Python, C++, JavaScript, TypeScript, Go
+* **Frontend:** React, Next.js, Tailwind CSS, TanStack Query, Zustand, HTML5, CSS3
+* **Backend:** Node.js, Express.js, FastAPI, REST APIs, WebSocket, Socket.IO, BullMQ
+* **AI and LLM Systems:** RAG, LangChain, LangGraph, AI Agents, Hybrid Search, Vector Databases, LLM Evaluation, LLM-as-a-Judge, Prompt Engineering
+* **Databases:** PostgreSQL, MongoDB, MySQL, Redis, FAISS
+* **Cloud and DevOps:** AWS (EC2, S3, CloudFront), Docker, Kubernetes, GitHub Actions, CI/CD
+
+#### Professional Experience
+
+**Full Stack Engineer | Streebo** — Aug 2026 – Oct 2026
+
+* Collaborated with the project lead on a multi-stage RAG pipeline with intent-based query classification, achieving 99% accuracy. Added input validation and prompt-injection checks to handle potentially malicious user queries.
+* Built LLM-based evaluation pipelines using an LLM-as-a-Judge approach to measure retrieval, context, and answer relevance, improving evaluation scores by 15%, 16%, and 20%, respectively.
+
+**Software Development Intern | Acowale, Bangalore** — Jan 2026 – May 2026
+
+* Implemented Redis caching and asynchronous job queues, improving backend response times by 20%, reducing repeated database operations, and moving background tasks out of API requests.
+* Optimised performance across 15+ user workflows using TanStack Query, TanStack Router, and Zustand, reducing perceived loading time by 45% contributed to 17 PR reviews.
+
+**Full-Stack Development Intern | KT-20, Canada (Remote)** — Jan 2025 – Jul 2025
+
+* Improved API response times by 30% through database-query restructuring and implemented authentication using JWT and OAuth 2.0 under the guidance of the project manager.
+
+#### Projects
+
+**Quick AI** | React, Express, Redis, PostgreSQL, Docker, Oracle Cloud, CI/CD, Socket.IO (GitHub | Live)
+
+* Built an AI-powered career platform using React 19 and Express. Implemented CV parsing with pdf-parse and LLM-based resume generation, achieving 1.15s average response time and improving keyword matching by 38%.
+* Implemented a BullMQ/Redis task queue with 5 concurrent workers to process LLM requests asynchronously. Added Socket.IO streaming and fallback handling across Gemini, OpenRouter, and a mock provider to handle rate limits and provider failures.
+
+**Fizzi AI – RAG-Based Career Assistant** | Python, FastAPI, FAISS, BGE, PostgreSQL, Docker (GitHub)
+
+* Developed a FastAPI-based RAG service combining FAISS vector search with PostgreSQL queries across 10+ tables. Used BGE-small-en embeddings and asyncpg connection pooling to achieve 450ms P50 latency while reducing context tokens by 58%.
+* Added conversational query rewriting and an LLM-as-a-Judge evaluation step with grounding checks, a 0.60 relevance threshold, and 2 retries. Evaluated the pipeline against a 67-test CI suite and reduced hallucinations by 84%.
+
+#### Achievements and Competitive Programming
+
+* Achieved LeetCode Knight status (peak rating: 1947), solving 1,000+ DSA problems and ranking among the top 5% globally. Secured Global Rank 222 in CodeChef Starters 166 (Division 3).
+
+---
+
+### All Extracted Links
+
+| Label | URL / Target |
+| --- | --- |
+| **Email** | `mailto:souravpandr@gmail.com` (`souravpandr@gmail.com`) |
+| **GitHub (Profile)** | `[https://github.com/SOURAVi0001](https://github.com/SOURAVi0001)` |
+| **LinkedIn** | `[https://www.linkedin.com/in/sourav-chdry](https://www.linkedin.com/in/sourav-chdry)` |
+| **LeetCode** | `[https://leetcode.com/u/sourav_choudhary/](https://leetcode.com/u/sourav_choudhary/)` |
+| **CodeChef** | `[https://www.codechef.com/users/souravchoudhar](https://www.codechef.com/users/souravchoudhar)` |
+| **Codeforces** | `[https://codeforces.com/profile/one_unknown/](https://codeforces.com/profile/one_unknown/)` |
+| **Quick AI (GitHub)** | `[https://github.com/SOURAVi0001/Quick_AI](https://github.com/SOURAVi0001/Quick_AI)` |
+| **Quick AI (Live)** | `[https://quickai.store](https://quickai.store)` |
+| **Fizzi AI (GitHub)** | `[https://github.com/SOURAVi0001/Quick_AI/tree/chatbot/chatbot-service](https://github.com/SOURAVi0001/Quick_AI/tree/chatbot/chatbot-service)` |
