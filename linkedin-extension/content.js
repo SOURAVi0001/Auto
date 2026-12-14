@@ -182,8 +182,8 @@
         </button>
         <div id="sde-bridge-drawer" style="display:none;padding:7px 9px;flex-direction:column;gap:5px;border-top:1px solid rgba(255,255,255,0.08);">
           <div class="sde-field">
-            <label for="sde-bridge-url">Server URL (leave blank for localhost)</label>
-            <input id="sde-bridge-url" type="text" placeholder="https://your-app.onrender.com" />
+            <label for="sde-bridge-url">Server URL (default: https://auto-g5ih.onrender.com)</label>
+            <input id="sde-bridge-url" type="text" placeholder="https://auto-g5ih.onrender.com" />
           </div>
           <div class="sde-field">
             <label for="sde-bridge-token">Bridge Token (X-Bridge-Token)</label>
@@ -386,7 +386,7 @@
   if (isExtensionContextValid()) {
     chrome.runtime.sendMessage({ type: "GET_BRIDGE_CONFIG" }, (resp) => {
       if (chrome.runtime.lastError || !resp?.ok || !resp.config) return;
-      if (bridgeUrlInput) bridgeUrlInput.value = resp.config.url || "";
+      if (bridgeUrlInput) bridgeUrlInput.value = resp.config.url || "https://auto-g5ih.onrender.com";
       if (bridgeTokenInput) bridgeTokenInput.value = resp.config.token || "";
     });
   }
