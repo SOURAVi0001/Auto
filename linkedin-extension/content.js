@@ -175,6 +175,23 @@
         <button class="sde-btn secondary" id="sde-send-summary" style="flex:1;">Summary</button>
         <button class="sde-btn danger" id="sde-stop-btn" style="flex:1;">Turn Off Auto-Apply</button>
       </div>
+      <div class="sde-extracted-wrap" style="margin-top:4px;">
+        <button type="button" class="sde-extracted-toggle" id="sde-bridge-toggle">
+          <span>Server Settings (Local / Render)</span>
+          <span id="sde-bridge-chevron">▸</span>
+        </button>
+        <div id="sde-bridge-drawer" style="display:none;padding:7px 9px;flex-direction:column;gap:5px;border-top:1px solid rgba(255,255,255,0.08);">
+          <div class="sde-field">
+            <label for="sde-bridge-url">Server URL (leave blank for localhost)</label>
+            <input id="sde-bridge-url" type="text" placeholder="https://your-app.onrender.com" />
+          </div>
+          <div class="sde-field">
+            <label for="sde-bridge-token">Bridge Token (X-Bridge-Token)</label>
+            <input id="sde-bridge-token" type="password" placeholder="Optional secret token" />
+          </div>
+          <button type="button" class="sde-btn secondary" id="sde-bridge-save">Save Server Config</button>
+        </div>
+      </div>
       <div id="sde-page-trace" style="font-size:10.5px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
       <div class="sde-log" id="sde-log">Ready. Start scripts/linkedin_server.py + LM Studio.</div>
     </div>
@@ -351,6 +368,44 @@
   const logEl = document.getElementById("sde-log");
   const badgeEl = document.getElementById("sde-bridge-badge");
   const traceEl = document.getElementById("sde-page-trace");
+  const bridgeToggleBtn = document.getElementById("sde-bridge-toggle");
+  const bridgeChevronEl = document.getElementById("sde-bridge-chevron");
+  const bridgeDrawerEl = document.getElementById("sde-bridge-drawer");
+  const bridgeUrlInput = document.getElementById("sde-bridge-url");
+  const bridgeTokenInput = document.getElementById("sde-bridge-token");
+  const bridgeSaveBtn = document.getElementById("sde-bridge-save");
+
+  if (bridgeToggleBtn && bridgeDrawerEl) {
+    bridgeToggleBtn.addEventListener("click", () => {
+      const open = bridgeDrawerEl.style.display === "none";
+      bridgeDrawerEl.style.display = open ? "flex" : "none";
+      if (bridgeChevronEl) bridgeChevronEl.textContent = open ? "▾" : "▸";
+    });
+  }
+
+  if (isExtensionContextValid()) {
+    chrome.runtime.sendMessage({ type: "GET_BRIDGE_CONFIG" }, (resp) => {
+      if (chrome.runtime.lastError || !resp?.ok || !resp.config) return;
+      if (bridgeUrlInput) bridgeUrlInput.value = resp.config.url || "";
+      if (bridgeTokenInput) bridgeTokenInput.value = resp.config.token || "";
+    });
+  }
+
+  if (bridgeSaveBtn) {
+    bridgeSaveBtn.addEventListener("click", () => {
+      if (!isExtensionContextValid()) return;
+      const url = (bridgeUrlInput?.value || "").trim();
+      const token = (bridgeTokenInput?.value || "").trim();
+      chrome.runtime.sendMessage({ type: "SET_BRIDGE_CONFIG", url, token }, (resp) => {
+        if (chrome.runtime.lastError || !resp?.ok) {
+          log("Failed to save server config.");
+          return;
+        }
+        log(url ? `Server URL saved: ${url}` : "Server URL cleared (using localhost:8765).");
+        if (typeof refreshHealth === "function") refreshHealth();
+      });
+    });
+  }
 
   function log(msg) {
     const ts = new Date().toLocaleTimeString([], { hour12: false });
@@ -1353,6 +1408,20 @@
       note: approvedNote,
       ...(overridePerson ? { recipientName: overridePerson } : {})
     });
+    const sentName =
+      overridePerson ||
+      connectState.profileData?.full_name ||
+      connectState.result?.recipient_name ||
+      "LinkedIn Member";
+    const sentCompany =
+      connectState.profileData?.current_company ||
+      connectState.result?.recipient_company ||
+      "";
+    bridgeCall("/log-connect", {
+      name: sentName,
+      profile_url: profileUrl,
+      company: sentCompany
+    }).catch(() => {});
     setConnectWorkflowState(CONNECT_STATES.COMPLETED, isAuto ? "Auto-sent" : "Sent after user approval");
     logConnect("INVITATION", isAuto ? "Connection request auto-sent" : "Connection request sent after user approval");
     setConnectStatus(isAuto ? "Connection request auto-sent!" : "Connection request sent!", "success");
@@ -3645,6 +3714,20 @@
       note: approvedNote,
       ...(overridePerson ? { recipientName: overridePerson } : {})
     });
+    const sentName =
+      overridePerson ||
+      connectState.profileData?.full_name ||
+      connectState.result?.recipient_name ||
+      "LinkedIn Member";
+    const sentCompany =
+      connectState.profileData?.current_company ||
+      connectState.result?.recipient_company ||
+      "";
+    bridgeCall("/log-connect", {
+      name: sentName,
+      profile_url: profileUrl,
+      company: sentCompany
+    }).catch(() => {});
     setConnectWorkflowState(CONNECT_STATES.COMPLETED, isAuto ? "Auto-sent" : "Sent after user approval");
     logConnect("INVITATION", isAuto ? "Connection request auto-sent" : "Connection request sent after user approval");
     setConnectStatus(isAuto ? "Connection request auto-sent!" : "Connection request sent!", "success");

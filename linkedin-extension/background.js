@@ -1,6 +1,23 @@
 const BASE_BRIDGE_PORT = 8765;
 const MAX_PORT_SCAN = 50;
+const BRIDGE_CONFIG_KEY = "sdeBridgeConfig";
 let cachedBridgeUrl = null;
+
+function getBridgeConfig() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get([BRIDGE_CONFIG_KEY], (res) => {
+      if (chrome.runtime.lastError || !res || !res[BRIDGE_CONFIG_KEY]) {
+        resolve({ url: "", token: "" });
+        return;
+      }
+      const cfg = res[BRIDGE_CONFIG_KEY];
+      resolve({
+        url: String(cfg.url || "").trim().replace(/\/+$/, ""),
+        token: String(cfg.token || "").trim()
+      });
+    });
+  });
+}
 
 async function probeBridgePort(port) {
   const url = `http://127.0.0.1:${port}`;
@@ -21,6 +38,10 @@ async function probeBridgePort(port) {
 }
 
 async function resolveBridgeUrl(forceRescan = false) {
+  const cfg = await getBridgeConfig();
+  if (cfg.url) {
+    return cfg.url;
+  }
   if (cachedBridgeUrl && !forceRescan) {
     return cachedBridgeUrl;
   }
@@ -38,14 +59,24 @@ async function resolveBridgeUrl(forceRescan = false) {
 }
 
 async function callBridge(path, opts) {
+  const cfg = await getBridgeConfig();
   let bridgeUrl = await resolveBridgeUrl();
+  const headers = { ...(opts.headers || {}) };
+  if (cfg.token) {
+    headers["X-Bridge-Token"] = cfg.token;
+  }
+  const reqOpts = { ...opts, headers };
+
   try {
-    const res = await fetch(`${bridgeUrl}${path}`, opts);
+    const res = await fetch(`${bridgeUrl}${path}`, reqOpts);
     return await res.json();
   } catch (err) {
-    // Server may have restarted on a different port; rescan once
+    if (cfg.url) {
+      throw err;
+    }
+    // Local server may have restarted on a different port; rescan once
     bridgeUrl = await resolveBridgeUrl(true);
-    const res = await fetch(`${bridgeUrl}${path}`, opts);
+    const res = await fetch(`${bridgeUrl}${path}`, reqOpts);
     return await res.json();
   }
 }
@@ -72,6 +103,23 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg.type === "SET_BRIDGE_CONFIG") {
+    cachedBridgeUrl = null;
+    const nextCfg = {
+      url: String(msg.url || "").trim().replace(/\/+$/, ""),
+      token: String(msg.token || "").trim()
+    };
+    chrome.storage.local.set({ [BRIDGE_CONFIG_KEY]: nextCfg }, () => {
+      sendResponse({ ok: true, config: nextCfg });
+    });
+    return true;
+  }
+
+  if (msg.type === "GET_BRIDGE_CONFIG") {
+    getBridgeConfig().then((config) => sendResponse({ ok: true, config }));
+    return true;
+  }
+
   if (msg.type === "BRIDGE_CALL") {
     const method = msg.method || "POST";
     const opts = {

@@ -199,6 +199,70 @@ def send_linkedin_summary_report(
     send_smtp(sender, app_password, target, subject, "\n".join(plain_lines), html_body)
 
 
+def send_connection_summary_report(
+    records: list[dict[str, str]],
+    date_label: str = "",
+    summary_to: str = "souravhr94@gmail.com",
+) -> None:
+    """Send a daily table-format summary of LinkedIn connection requests sent."""
+    sender, app_password, default_summary = load_linkedin_email_config(require_smtp=True)
+    target = summary_to or default_summary
+    day_str = date_label or datetime.now().strftime("%Y-%m-%d")
+    subject = f"DAILY LINKEDIN CONNECTION SUMMARY – {day_str}"
+
+    plain_lines = [
+        f"Daily LinkedIn Connection Request Summary ({day_str})",
+        f"Total connection requests sent: {len(records)}",
+        "",
+    ]
+    rows = []
+    for idx, rec in enumerate(records, 1):
+        name = str(rec.get("name") or "Unknown").strip()
+        profile_url = str(rec.get("profile_url") or "-").strip()
+        company = str(rec.get("company") or "-").strip()
+        sent_at = str(rec.get("time") or "-").strip()
+        plain_lines.append(
+            f"{idx}. Name: {name} | LinkedIn: {profile_url} | Current Company: {company} | Time: {sent_at}"
+        )
+        link_cell = (
+            f"<a href='{profile_url}'>{profile_url}</a>"
+            if profile_url.startswith("http")
+            else profile_url
+        )
+        rows.append(
+            "<tr>"
+            f"<td style='padding:6px 10px;border:1px solid #ddd;'>{idx}</td>"
+            f"<td style='padding:6px 10px;border:1px solid #ddd;'>{name}</td>"
+            f"<td style='padding:6px 10px;border:1px solid #ddd;'>{link_cell}</td>"
+            f"<td style='padding:6px 10px;border:1px solid #ddd;'>{company}</td>"
+            f"<td style='padding:6px 10px;border:1px solid #ddd;'>{sent_at}</td>"
+            "</tr>"
+        )
+
+    if not rows:
+        rows.append(
+            "<tr><td colspan='5' style='padding:8px 10px;border:1px solid #ddd;color:#666;'>"
+            "No connection requests sent on this day."
+            "</td></tr>"
+        )
+
+    html_body = (
+        f"<p><strong>Daily LinkedIn Connection Summary ({day_str})</strong></p>"
+        f"<p>Total connection requests sent: <strong>{len(records)}</strong></p>"
+        "<table style='border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;'>"
+        "<thead><tr>"
+        "<th style='padding:6px 10px;border:1px solid #ddd;text-align:left;'>#</th>"
+        "<th style='padding:6px 10px;border:1px solid #ddd;text-align:left;'>Name</th>"
+        "<th style='padding:6px 10px;border:1px solid #ddd;text-align:left;'>Person LinkedIn URL</th>"
+        "<th style='padding:6px 10px;border:1px solid #ddd;text-align:left;'>Current Company</th>"
+        "<th style='padding:6px 10px;border:1px solid #ddd;text-align:left;'>Time</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody>"
+        "</table>"
+    )
+    send_smtp(sender, app_password, target, subject, "\n".join(plain_lines), html_body)
+
+
 def send_for_linkedin_post(
     post_text: str,
     recipient_email: str,

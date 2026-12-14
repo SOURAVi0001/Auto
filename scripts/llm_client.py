@@ -232,6 +232,10 @@ def generate_json_text_with_openrouter_pool(prompt: str) -> str:
             with _OPENROUTER_SLOT_LOCK:
                 _OPENROUTER_BUSY_SLOTS.discard(idx)
 
+    disable_local = os.getenv("DISABLE_LMSTUDIO_FALLBACK", "").strip().lower() in {"1", "true", "yes"}
+    if disable_local or (os.getenv("PORT") and not os.getenv("LMSTUDIO_BASE_URL")):
+        raise RuntimeError("All OpenRouter slots busy or unavailable (LM Studio fallback disabled on server).")
+
     print("[Connect LLM] All OpenRouter slots busy/unavailable — falling back to local LM Studio")
     base_url = os.getenv("LMSTUDIO_BASE_URL", "http://localhost:1234/v1").strip()
     model = os.getenv("LMSTUDIO_MODEL", "auto").strip()

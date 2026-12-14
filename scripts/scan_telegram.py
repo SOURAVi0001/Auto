@@ -13,6 +13,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from telethon import TelegramClient, events
+from telethon.sessions import StringSession
 
 from email_assistant import (
     BASE_DIR,
@@ -249,7 +250,9 @@ async def run_scan_cycle(
 ) -> None:
     """Connect to Telegram, scan recent messages once (or watch live), and send summary."""
     sent_records: list[dict[str, str]] = []
-    client = TelegramClient(str(SESSION_PATH), api_id, api_hash)
+    session_string = os.getenv("TELEGRAM_SESSION_STRING", "").strip()
+    session_target: Any = StringSession(session_string) if session_string else str(SESSION_PATH)
+    client = TelegramClient(session_target, api_id, api_hash)
     await client.start()
 
     try:
